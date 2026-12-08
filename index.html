@@ -211,6 +211,80 @@ function end(){
     cleanup();draw();calc();
   }else{cleanup()}
 }
+
+// === DEPENSES POINTEES ===
+var ancienDrawList = drawList;
+
+drawList = function(key, box) {
+  ancienDrawList(key, box);
+
+  Array.from(box.children).forEach(function(row, i) {
+    var item = S[key][i];
+    var check = document.createElement("input");
+
+    check.type = "checkbox";
+    check.checked = !!item[2];
+    check.title = "Déjà passé sur le compte";
+    check.style.cssText =
+      "width:21px;height:21px;flex-shrink:0;margin:0 5px;accent-color:#9290A8";
+
+    check.onpointerdown = function(e) {
+      e.stopPropagation();
+    };
+
+    check.onchange = function() {
+      item[2] = check.checked;
+      save();
+      calc();
+      draw();
+    };
+
+    row.insertBefore(check, row.children[1]);
+
+    if (item[2]) {
+      row.style.cssText +=
+        ";background:#dedee2;opacity:.55;filter:grayscale(1)";
+      row.querySelectorAll("input").forEach(function(input) {
+        if (input !== check) input.style.textDecoration = "line-through";
+      });
+    }
+  });
+};
+
+var ancienCalc = calc;
+
+calc = function() {
+  ancienCalc();
+
+  var reste = S.items.concat(S.extra).reduce(function(total, item) {
+    return total + (!item[2] ? num(item[1]) : 0);
+  }, 0);
+
+  var affichage = document.getElementById("resteDebit");
+
+  if (!affichage) {
+    affichage = document.createElement("div");
+    affichage.id = "resteDebit";
+    affichage.style.cssText =
+      "padding:14px;margin:12px 0;background:#e8e6ee;color:#393747;border-radius:12px;font-weight:bold";
+    list2.parentNode.insertBefore(affichage, list2.nextSibling);
+  }
+
+  affichage.textContent = "Encore à débiter : " + eur(reste);
+};
+
+var ancienReset = document.getElementById("reset").onclick;
+
+document.getElementById("reset").onclick = function() {
+  ancienReset();
+  S.items.forEach(function(item) {
+    item[2] = false;
+  });
+  save();
+  draw();
+  calc();
+};
+// === FIN DEPENSES POINTEES ===
 draw();calc();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
